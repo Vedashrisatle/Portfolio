@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { body, validationResult } from 'express-validator';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { rateLimit } from 'express-rate-limit';
+import { Admin } from '../models/index.js';
+import { requireAdmin } from '../middleware/auth.js';
+const router=Router();
+const loginLimit=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:true,legacyHeaders:false,message:{message:'Too many login attempts. Try again later.'}});
+const cookieOptions=()=>({httpOnly:true,secure:process.env.COOKIE_SECURE?process.env.COOKIE_SECURE==='true':process.env.NODE_ENV==='production',sameSite:process.env.COOKIE_SAME_SITE||'lax',path:'/',maxAge:24*60*60*1000});
+router.post('/login',loginLimit,[body('email').isEmail().normalizeEmail(),body('password').isLength({min:1,max:128})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({message:'Enter a valid email and password'});const admin=await Admin.findOne({email:req.body.email});if(!admin||!(await bcrypt.compare(req.body.password,admin.passwordHash)))return res.status(401).json({message:'Invalid email or password'});const token=jwt.sign({},process.env.JWT_SECRET,{subject:admin.id,expiresIn:process.env.JWT_EXPIRES_IN||'1d'});admin.lastLoginAt=new Date();await admin.save();res.cookie(process.env.COOKIE_NAME||'portfolio_admin',token,cookieOptions());res.json({admin:{name:admin.name,email:admin.email}});}catch(e){next(e);}});
+router.get('/me',requireAdmin,(req,res)=>res.json({admin:req.admin}));
+router.post('/logout',(req,res)=>{res.clearCookie(process.env.COOKIE_NAME||'portfolio_admin',{...cookieOptions(),maxAge:undefined});res.json({message:'Logged out'});});
+export default router;

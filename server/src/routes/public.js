@@ -1,0 +1,7 @@
+import { Router } from 'express';
+import { body, validationResult } from 'express-validator';
+import { Project, Certification, Skill, Experience, Achievement, Education, Message, PortfolioSettings, Resume } from '../models/index.js';
+const router=Router();
+router.get('/portfolio',async(req,res,next)=>{try{const [settings,projects,certifications,skills,experience,achievements,education,resume]=await Promise.all([PortfolioSettings.findOne({key:'main'}),Project.find().sort({order:1,createdAt:-1}),Certification.find().sort({createdAt:-1}),Skill.find().sort({category:1,order:1}),Experience.find().sort({order:1}),Achievement.find().sort({order:1}),Education.find().sort({order:1}),Resume.findOne()]);res.json({settings,projects,certifications,skills,experience,achievements,education,resume});}catch(e){next(e);}});
+router.post('/messages',[body('name').trim().isLength({min:2,max:80}),body('email').isEmail().normalizeEmail(),body('subject').trim().isLength({min:2,max:120}),body('message').trim().isLength({min:10,max:3000})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({message:'Please check the form fields'});const msg=await Message.create({name:req.body.name,email:req.body.email,subject:req.body.subject,message:req.body.message});res.status(201).json({message:'Message sent successfully',id:msg.id});}catch(e){next(e);}});
+export default router;

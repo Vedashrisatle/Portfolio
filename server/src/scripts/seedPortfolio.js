@@ -1,0 +1,18 @@
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import { Project, Skill, Achievement, Education, PortfolioSettings } from '../models/index.js';
+const run=async()=>{try{await mongoose.connect(process.env.MONGODB_URI);
+ if(await Project.countDocuments()) throw new Error('Portfolio projects already exist; seed stopped to avoid duplicates.');
+ await Project.insertMany([
+  {title:'RepoLens AI',slug:'repolens-ai',description:'An AI-powered GitHub repository analyzer designed to help developers understand codebases, explore architecture and surface useful repository insights.',technologies:['React','Node.js','GitHub API','Generative AI'],category:'AI / Developer Tools',status:'In Progress',featured:true,order:1},
+  {title:'MediKey',slug:'medikey',description:'A multimodal biometric authentication concept for healthcare, beginning with secure face registration and verification and a role-aware healthcare dashboard.',technologies:['React','FastAPI','Python','MongoDB','InsightFace'],category:'AI / Healthcare',status:'In Progress',featured:true,order:2},
+  {title:'LegalEase',slug:'legalease',description:'An AI-powered legal document analyzer that combines OCR with generative AI to extract, interpret and summarize information from legal documents.',technologies:['React','Node.js','Google Document AI','Vertex AI','Gemini'],category:'AI / Full Stack',status:'Completed',featured:true,order:3},
+  {title:'Blogify',slug:'blogify',description:'A full-stack blogging platform with user-facing publishing workflows, backend APIs, MongoDB persistence and cloud-hosted media.',technologies:['Node.js','Express','MongoDB','EJS','Cloudinary'],category:'Full Stack',status:'Completed',featured:false,order:4}
+ ]);
+ const skills=[['React','Frontend'],['Next.js','Frontend'],['JavaScript','Frontend'],['HTML','Frontend'],['CSS','Frontend'],['Tailwind CSS','Frontend'],['Node.js','Backend'],['Express.js','Backend'],['NestJS','Backend'],['REST APIs','Backend'],['MongoDB','Database'],['MySQL','Database'],['Firebase','Database'],['Python','Languages'],['Java','Languages'],['C++','Languages'],['Machine Learning','AI / ML'],['Generative AI','AI / ML'],['Gemini','AI / ML'],['Vertex AI','AI / ML'],['Document AI','AI / ML'],['Git','Tools'],['GitHub','Tools'],['Postman','Tools'],['Vercel','Tools'],['Cloudinary','Tools'],['Google Cloud','Tools']].map(([name,category],order)=>({name,category,proficiency:75,order}));
+ await Skill.insertMany(skills);
+ await Achievement.create({title:'Smart India Hackathon 2025',organization:'Team Error 404',date:'2025',description:'Selected through the internal hackathon round to represent the team at the national-level Smart India Hackathon. Problem Statement ID: 25027.'});
+ await Education.create({degree:'Bachelor of Engineering in Computer Engineering',institution:'Ajeenkya D. Y. Patil School of Engineering',location:'Pune, India',endDate:'Final Year'});
+ await PortfolioSettings.findOneAndUpdate({key:'main'},{$setOnInsert:{key:'main',ownerName:'Vedashri Satle',title:'Vedashri Satle | Developer',headline:'Building Digital Experiences That Make an Impact.',introduction:'Final-Year Computer Engineering Student | Full Stack Developer | MERN Stack Developer | AI/ML Enthusiast',about:'I am a final-year Computer Engineering student who enjoys building practical digital products. I work across full-stack development and applied AI, and I am interested in creating reliable, accessible experiences that solve real problems.',availability:true}},{upsert:true,new:true});
+ console.log('Starter portfolio content created. Review descriptions, links and dates in the admin CMS before publishing.');
+ }catch(e){console.error(e.message);process.exitCode=1;}finally{await mongoose.disconnect();}};run();
