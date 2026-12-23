@@ -12,6 +12,7 @@ import { notFound, errorHandler } from './middleware/errors.js';
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(helmet());
 
 const allowed = (process.env.CLIENT_URL || 'http://localhost:5173')
