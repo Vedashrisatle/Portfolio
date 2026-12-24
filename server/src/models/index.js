@@ -91,7 +91,13 @@ const PortfolioSettings = models.PortfolioSettings || model('PortfolioSettings',
   githubUrl: String,
   linkedinUrl: String,
   availability: { type: Boolean, default: true },
-  profileImage: { url: String, publicId: String }
+  profileImage: {
+    url: String,
+    publicId: String,
+    positionX: { type: Number, default: 50 },
+    positionY: { type: Number, default: 50 },
+    scale: { type: Number, default: 1 }
+  }
 }, base));
 
 const Resume = models.Resume || model('Resume', new Schema({
