@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { body, validationResult } from 'express-validator';
+import cloudinary from '../config/cloudinary.js';
 import { Project, Certification, Skill, Experience, Achievement, Education, Message, PortfolioSettings, Resume } from '../models/index.js';
 const router=Router();
 router.get('/portfolio',async(req,res,next)=>{try{const [settings,projects,certifications,skills,experience,achievements,education,resume]=await Promise.all([PortfolioSettings.findOne({key:'main'}),Project.find().sort({order:1,createdAt:-1}),Certification.find().sort({createdAt:-1}),Skill.find().sort({category:1,order:1}),Experience.find().sort({order:1}),Achievement.find().sort({order:1}),Education.find().sort({order:1}),Resume.findOne()]);res.json({settings,projects,certifications,skills,experience,achievements,education,resume});}catch(e){next(e);}});
@@ -11,9 +12,21 @@ router.get('/resume/download', async (req, res, next) => {
       return res.status(404).json({ message: 'Resume not found' });
     }
 
-    const upstream = await fetch(resume.url);
+    let upstream = await fetch(resume.url);
+    if (!upstream.ok && resume.publicId) {
+      const signedUrl = cloudinary.url(resume.publicId, {
+        resource_type: resume.resourceType || 'raw',
+        type: 'upload',
+        sign_url: true,
+        secure: true,
+      });
+      upstream = await fetch(signedUrl);
+    }
     if (!upstream.ok) {
-      return res.status(502).json({ message: 'Unable to retrieve resume file' });
+      return res.status(502).json({
+        message: 'Unable to retrieve resume file',
+        status: upstream.status,
+      });
     }
 
     const filename = (resume.originalName || 'resume.pdf').replace(/["\r\n]/g, '');
